@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,10 +27,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -135,23 +136,170 @@ class DBHelper(context: Context) :
     }
 }
 
+/** ====== i18n (PL/EN) inside one file ====== */
+enum class AppLang { PL, EN }
+
+data class Strings(
+    val appTitle: String,
+    val back: String,
+
+    val languageLabel: String,
+    val toEnglish: String,
+    val toPolish: String,
+
+    val mainScreen: String,
+    val addPersonBtn: String,
+    val listDataBtn: String,
+    val deletePersonBtn: String,
+
+    val tabAdd: String,
+    val tabList: String,
+    val tabDelete: String,
+
+    val addTitle: String,
+    val firstName: String,
+    val lastName: String,
+    val birthDate: String,
+    val phone: String,
+    val email: String,
+    val address: String,
+    val savePerson: String,
+    val nameRequired: String,
+    val addedOk: String,
+
+    val listTitle: String,
+    val emptyList: String,
+
+    val deleteTitle: String,
+    val emptyDelete: String,
+    val delete: String,
+
+    val bornLabel: String,
+    val phoneLabel: String,
+    val emailLabel: String,
+    val addressLabel: String,
+
+    val confirmDeleteTitle: String,
+    val confirmDeleteMsg: String,
+    val cancel: String,
+    val confirm: String
+)
+
+private fun strings(lang: AppLang): Strings = when (lang) {
+    AppLang.PL -> Strings(
+        appTitle = "Dane osobowe",
+        back = "Wstecz",
+
+        languageLabel = "Język",
+        toEnglish = "English",
+        toPolish = "Polski",
+
+        mainScreen = "Ekran główny",
+        addPersonBtn = "Dodaj osobę",
+        listDataBtn = "Lista danych",
+        deletePersonBtn = "Usuń osobę",
+
+        tabAdd = "Dodaj",
+        tabList = "Lista",
+        tabDelete = "Usuń",
+
+        addTitle = "Dodaj osobę",
+        firstName = "Imię",
+        lastName = "Nazwisko",
+        birthDate = "Data urodzenia (np. 2000-01-01)",
+        phone = "Numer telefonu",
+        email = "E-mail",
+        address = "Adres",
+        savePerson = "Zapisz osobę",
+        nameRequired = "Imię i nazwisko są wymagane.",
+        addedOk = "Osoba została dodana.",
+
+        listTitle = "Lista osób",
+        emptyList = "Brak zapisanych osób.",
+
+        deleteTitle = "Usuń osobę",
+        emptyDelete = "Brak osób do usunięcia.",
+        delete = "Usuń",
+
+        bornLabel = "Data urodzenia",
+        phoneLabel = "Telefon",
+        emailLabel = "E-mail",
+        addressLabel = "Adres",
+
+        confirmDeleteTitle = "Usunąć osobę?",
+        confirmDeleteMsg = "Tej operacji nie można cofnąć.",
+        cancel = "Anuluj",
+        confirm = "Usuń"
+    )
+
+    AppLang.EN -> Strings(
+        appTitle = "Personal data",
+        back = "Back",
+
+        languageLabel = "Language",
+        toEnglish = "English",
+        toPolish = "Polish",
+
+        mainScreen = "Home screen",
+        addPersonBtn = "Add person",
+        listDataBtn = "Data list",
+        deletePersonBtn = "Delete person",
+
+        tabAdd = "Add",
+        tabList = "List",
+        tabDelete = "Delete",
+
+        addTitle = "Add person",
+        firstName = "First name",
+        lastName = "Last name",
+        birthDate = "Birth date (e.g. 2000-01-01)",
+        phone = "Phone number",
+        email = "E-mail",
+        address = "Address",
+        savePerson = "Save person",
+        nameRequired = "First name and last name are required.",
+        addedOk = "Person has been added.",
+
+        listTitle = "People list",
+        emptyList = "No saved people.",
+
+        deleteTitle = "Delete person",
+        emptyDelete = "No people to delete.",
+        delete = "Delete",
+
+        bornLabel = "Birth date",
+        phoneLabel = "Phone",
+        emailLabel = "E-mail",
+        addressLabel = "Address",
+
+        confirmDeleteTitle = "Delete this person?",
+        confirmDeleteMsg = "This action cannot be undone.",
+        cancel = "Cancel",
+        confirm = "Delete"
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeopleApp() {
     val context = LocalContext.current
     val dbHelper = remember { DBHelper(context) }
+
+    var lang by remember { mutableStateOf(AppLang.PL) }
+    val t = remember(lang) { strings(lang) }
+
     var currentScreen by remember { mutableStateOf(Screen.ADD) }
     var people by remember { mutableStateOf(dbHelper.getAllPersons()) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Dane osobowe") },
+                title = { Text(t.appTitle) },
                 navigationIcon = {
                     IconButton(onClick = { (context as? ComponentActivity)?.finish() }) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = t.back
                         )
                     }
                 }
@@ -160,7 +308,8 @@ fun PeopleApp() {
         bottomBar = {
             BottomNavBar(
                 current = currentScreen,
-                onSelect = { currentScreen = it }
+                onSelect = { currentScreen = it },
+                t = t
             )
         }
     ) { innerPadding ->
@@ -170,8 +319,24 @@ fun PeopleApp() {
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
+            // Language toggle button (PL <-> EN)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Button(
+                    onClick = { lang = if (lang == AppLang.PL) AppLang.EN else AppLang.PL }
+                ) {
+                    val target = if (lang == AppLang.PL) t.toEnglish else t.toPolish
+                    Text("${t.languageLabel}: $target")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             MainButtonsRow(
-                onSelect = { currentScreen = it }
+                onSelect = { currentScreen = it },
+                t = t
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -181,17 +346,19 @@ fun PeopleApp() {
                     onAdd = { p ->
                         dbHelper.insertPerson(p)
                         people = dbHelper.getAllPersons()
-                    }
+                    },
+                    t = t
                 )
 
-                Screen.LIST -> ListPersonsScreen(people)
+                Screen.LIST -> ListPersonsScreen(people, t)
 
                 Screen.DELETE -> DeletePersonScreen(
                     people = people,
-                    onDelete = { person ->
+                    onDeleteConfirmed = { person ->
                         person.id?.let { dbHelper.deletePerson(it) }
                         people = dbHelper.getAllPersons()
-                    }
+                    },
+                    t = t
                 )
             }
         }
@@ -200,11 +367,12 @@ fun PeopleApp() {
 
 @Composable
 fun MainButtonsRow(
-    onSelect: (Screen) -> Unit
+    onSelect: (Screen) -> Unit,
+    t: Strings
 ) {
     Column {
         Text(
-            text = "Ekran główny",
+            text = t.mainScreen,
             style = MaterialTheme.typography.titleMedium
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -216,19 +384,19 @@ fun MainButtonsRow(
                 modifier = Modifier.weight(1f),
                 onClick = { onSelect(Screen.ADD) }
             ) {
-                Text("Dodaj osobę")
+                Text(t.addPersonBtn)
             }
             Button(
                 modifier = Modifier.weight(1f),
                 onClick = { onSelect(Screen.LIST) }
             ) {
-                Text("Lista danych")
+                Text(t.listDataBtn)
             }
             Button(
                 modifier = Modifier.weight(1f),
                 onClick = { onSelect(Screen.DELETE) }
             ) {
-                Text("Usuń osobę")
+                Text(t.deletePersonBtn)
             }
         }
     }
@@ -237,33 +405,35 @@ fun MainButtonsRow(
 @Composable
 fun BottomNavBar(
     current: Screen,
-    onSelect: (Screen) -> Unit
+    onSelect: (Screen) -> Unit,
+    t: Strings
 ) {
     NavigationBar {
         NavigationBarItem(
             selected = current == Screen.ADD,
             onClick = { onSelect(Screen.ADD) },
-            icon = { Icon(Icons.Default.Person, contentDescription = "Add") },
-            label = { Text("Dodaj") }
+            icon = { Icon(Icons.Default.Person, contentDescription = t.tabAdd) },
+            label = { Text(t.tabAdd) }
         )
         NavigationBarItem(
             selected = current == Screen.LIST,
             onClick = { onSelect(Screen.LIST) },
-            icon = { Icon(Icons.Default.List, contentDescription = "List") },
-            label = { Text("Lista") }
+            icon = { Icon(Icons.Default.List, contentDescription = t.tabList) },
+            label = { Text(t.tabList) }
         )
         NavigationBarItem(
             selected = current == Screen.DELETE,
             onClick = { onSelect(Screen.DELETE) },
-            icon = { Icon(Icons.Default.Delete, contentDescription = "Delete") },
-            label = { Text("Usuń") }
+            icon = { Icon(Icons.Default.Delete, contentDescription = t.tabDelete) },
+            label = { Text(t.tabDelete) }
         )
     }
 }
 
 @Composable
 fun AddPersonScreen(
-    onAdd: (Person) -> Unit
+    onAdd: (Person) -> Unit,
+    t: Strings
 ) {
     var firstName by remember { mutableStateOf("") }
     var lastName by remember { mutableStateOf("") }
@@ -279,51 +449,51 @@ fun AddPersonScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         Text(
-            text = "Dodaj osobę",
+            text = t.addTitle,
             style = MaterialTheme.typography.titleLarge
         )
 
         OutlinedTextField(
             value = firstName,
             onValueChange = { firstName = it },
-            label = { Text("Imię") },
+            label = { Text(t.firstName) },
             modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             value = lastName,
             onValueChange = { lastName = it },
-            label = { Text("Nazwisko") },
+            label = { Text(t.lastName) },
             modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             value = birthDate,
             onValueChange = { birthDate = it },
-            label = { Text("Data urodzenia (np. 2000-01-01)") },
+            label = { Text(t.birthDate) },
             modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             value = phone,
             onValueChange = { phone = it },
-            label = { Text("Numer telefonu") },
+            label = { Text(t.phone) },
             modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("E-mail") },
+            label = { Text(t.email) },
             modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             value = address,
             onValueChange = { address = it },
-            label = { Text("Adres") },
+            label = { Text(t.address) },
             modifier = Modifier.fillMaxWidth()
         )
 
         Button(
             onClick = {
                 if (firstName.isBlank() || lastName.isBlank()) {
-                    errorText = "Imię i nazwisko są wymagane."
+                    errorText = t.nameRequired
                     successText = null
                 } else {
                     onAdd(
@@ -337,7 +507,7 @@ fun AddPersonScreen(
                         )
                     )
                     errorText = null
-                    successText = "Osoba została dodana."
+                    successText = t.addedOk
                     firstName = ""
                     lastName = ""
                     birthDate = ""
@@ -348,7 +518,7 @@ fun AddPersonScreen(
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Zapisz osobę")
+            Text(t.savePerson)
         }
 
         errorText?.let {
@@ -368,12 +538,12 @@ fun AddPersonScreen(
 }
 
 @Composable
-fun ListPersonsScreen(people: List<Person>) {
+fun ListPersonsScreen(people: List<Person>, t: Strings) {
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
         Text(
-            text = "Lista osób",
+            text = t.listTitle,
             style = MaterialTheme.typography.titleLarge
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -383,7 +553,7 @@ fun ListPersonsScreen(people: List<Person>) {
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Brak zapisanych osób.")
+                Text(t.emptyList)
             }
         } else {
             LazyColumn(
@@ -391,7 +561,7 @@ fun ListPersonsScreen(people: List<Person>) {
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(people) { person ->
-                    PersonCard(person = person, showDeleteButton = false, onDelete = {})
+                    PersonCard(person = person, showDeleteButton = false, onDelete = {}, t = t)
                 }
             }
         }
@@ -401,13 +571,39 @@ fun ListPersonsScreen(people: List<Person>) {
 @Composable
 fun DeletePersonScreen(
     people: List<Person>,
-    onDelete: (Person) -> Unit
+    onDeleteConfirmed: (Person) -> Unit,
+    t: Strings
 ) {
+    var pendingDelete by remember { mutableStateOf<Person?>(null) }
+
+    // Confirmation dialog
+    if (pendingDelete != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(t.confirmDeleteTitle) },
+            text = { Text(t.confirmDeleteMsg) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val person = pendingDelete
+                        pendingDelete = null
+                        if (person != null) onDeleteConfirmed(person)
+                    }
+                ) { Text(t.confirm) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text(t.cancel)
+                }
+            }
+        )
+    }
+
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
         Text(
-            text = "Usuń osobę",
+            text = t.deleteTitle,
             style = MaterialTheme.typography.titleLarge
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -417,7 +613,7 @@ fun DeletePersonScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Brak osób do usunięcia.")
+                Text(t.emptyDelete)
             }
         } else {
             LazyColumn(
@@ -428,7 +624,8 @@ fun DeletePersonScreen(
                     PersonCard(
                         person = person,
                         showDeleteButton = true,
-                        onDelete = { onDelete(person) }
+                        onDelete = { pendingDelete = person },
+                        t = t
                     )
                 }
             }
@@ -440,7 +637,8 @@ fun DeletePersonScreen(
 fun PersonCard(
     person: Person,
     showDeleteButton: Boolean,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    t: Strings
 ) {
     Card(
         modifier = Modifier.fillMaxWidth()
@@ -455,16 +653,16 @@ fun PersonCard(
                 style = MaterialTheme.typography.titleMedium
             )
             if (person.birthDate.isNotBlank()) {
-                Text("Data urodzenia: ${person.birthDate}")
+                Text("${t.bornLabel}: ${person.birthDate}")
             }
             if (person.phone.isNotBlank()) {
-                Text("Telefon: ${person.phone}")
+                Text("${t.phoneLabel}: ${person.phone}")
             }
             if (person.email.isNotBlank()) {
-                Text("E-mail: ${person.email}")
+                Text("${t.emailLabel}: ${person.email}")
             }
             if (person.address.isNotBlank()) {
-                Text("Adres: ${person.address}")
+                Text("${t.addressLabel}: ${person.address}")
             }
 
             if (showDeleteButton) {
@@ -475,10 +673,10 @@ fun PersonCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete"
+                        contentDescription = t.delete
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Usuń")
+                    Text(t.delete)
                 }
             }
         }
